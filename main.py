@@ -2,6 +2,7 @@ import os
 import time
 import requests
 from dotenv import load_dotenv
+from tabulate import tabulate
 
 load_dotenv()
 
@@ -71,26 +72,27 @@ def query_model(model):
     }
 
 
-WIDTH = 64
-succeeded, failed = 0, 0
-
+rows = []
 for model in MODELS:
+    print(f"Querying {model}...", flush=True)
     result = query_model(model)
-    print(f"\n{'='*WIDTH}")
-    print(f"  Model   : {model}")
-    print(f"{'='*WIDTH}")
-
     if "error" in result:
-        print(f"  [FAILED] {result['error']}")
-        print(f"  Time    : {result['elapsed']:.2f}s")
-        failed += 1
+        rows.append([model, f"[FAILED] {result['error']}", f"{result['elapsed']:.2f}s", "-", "-"])
     else:
-        print(f"  Response: {result['text']}")
-        print(f"  Time    : {result['elapsed']:.2f}s")
-        print(f"  Tokens  : {result['prompt_tokens']} in / {result['completion_tokens']} out")
-        print(f"  Cost    : ${result['cost']:.6f}")
-        succeeded += 1
+        rows.append([
+            model,
+            result["text"],
+            f"{result['elapsed']:.2f}s",
+            f"{result['prompt_tokens']}↑ {result['completion_tokens']}↓",
+            f"${result['cost']:.6f}",
+        ])
 
-print(f"\n{'='*WIDTH}")
-print(f"  Summary : {succeeded} succeeded, {failed} failed out of {len(MODELS)} models")
-print(f"{'='*WIDTH}\n")
+print()
+print(tabulate(
+    rows,
+    headers=["Model", "Response", "Time", "Tokens", "Cost"],
+    tablefmt="rounded_outline",
+    maxcolwidths=[None, 45, None, None, None],
+))
+succeeded = sum(1 for r in rows if not r[1].startswith("[FAILED]"))
+print(f"\n{succeeded}/{len(MODELS)} models succeeded.")
