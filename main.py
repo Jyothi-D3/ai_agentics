@@ -12,12 +12,12 @@ if not API_KEY:
 
 PROMPT = "What is the capital of France? Answer in one sentence."
 
-# Pricing per 1M tokens (input, output) in USD — from openrouter.ai/models
+# Free models on OpenRouter (pricing = $0) — from openrouter.ai/models
 PRICING = {
-    "openai/gpt-3.5-turbo":           (0.50,  1.50),
-    "openai/gpt-4o-mini":             (0.15,  0.60),
-    "anthropic/claude-3-haiku":       (0.25,  1.25),
-    "meta-llama/llama-3.1-8b-instruct": (0.055, 0.055),
+    "nvidia/nemotron-3-nano-30b-a3b:free":    (0, 0),
+    "google/gemma-4-26b-a4b-it:free":         (0, 0),
+    "cohere/north-mini-code:free":            (0, 0),
+    "openai/gpt-oss-20b:free":                (0, 0),
 }
 
 MODELS = list(PRICING.keys())
@@ -61,7 +61,7 @@ def query_model(model):
     prompt_tokens = usage.get("prompt_tokens", 0)
     completion_tokens = usage.get("completion_tokens", 0)
     input_rate, output_rate = PRICING[model]
-    cost = (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000
+    cost = (prompt_tokens * input_rate + completion_tokens * output_rate) / 1_000_000 if (input_rate or output_rate) else 0
 
     return {
         "text": text,
@@ -84,7 +84,7 @@ for model in MODELS:
             result["text"],
             f"{result['elapsed']:.2f}s",
             f"{result['prompt_tokens']}↑ {result['completion_tokens']}↓",
-            f"${result['cost']:.6f}",
+            "free" if result["cost"] == 0 else f"${result['cost']:.6f}",
         ])
 
 print()
